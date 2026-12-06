@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#18251f">
+<meta name="description" content="秒を表示しない、シンプルで美しいストップウォッチ。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>STILL — ストップウォッチ</title>
+<style>
+:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif;color:#f8f7f1}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px;background:#18251f;transition:background .5s ease}
+body[data-theme="forest"]{background:radial-gradient(ellipse at 18% 15%,#456b58 0,transparent 43%),linear-gradient(135deg,#101d18,#233b30 60%,#17241e)}
+body[data-theme="sunset"]{background:radial-gradient(ellipse at 80% 10%,#e6a17a 0,transparent 42%),linear-gradient(145deg,#542f42,#9b5e60 55%,#e2a77e)}
+body[data-theme="ocean"]{background:radial-gradient(ellipse at 15% 15%,#5a9da6 0,transparent 40%),linear-gradient(145deg,#102d43,#1b5263 58%,#163b4b)}
+body[data-theme="lavender"]{background:radial-gradient(ellipse at 85% 12%,#b9a6d4 0,transparent 42%),linear-gradient(145deg,#3d3558,#76668c 58%,#b5a4bd)}
+body[data-theme="sand"]{background:radial-gradient(ellipse at 15% 12%,#d8bd8e 0,transparent 40%),linear-gradient(145deg,#514637,#8b775d 58%,#c6ad87)}
+body[data-theme="midnight"]{background:radial-gradient(ellipse at 80% 10%,#45527e 0,transparent 42%),linear-gradient(145deg,#101321,#252b49 60%,#171b31)}
+.app{width:min(100%,540px);padding:clamp(26px,6vw,48px);border:1px solid #ffffff28;border-radius:30px;background:#ffffff12;box-shadow:0 24px 80px #0003;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:42px}
+.brand{font-size:12px;letter-spacing:.28em;font-weight:700;opacity:.9}
+.status{font-size:11px;letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;gap:8px;opacity:.8}
+.dot{width:7px;height:7px;border-radius:50%;background:#c9d5c9;box-shadow:0 0 12px #d5f5d5}
+.status.running .dot{background:#a8e6b5;box-shadow:0 0 12px #a8e6b5}
+.label{text-align:center;font-size:11px;letter-spacing:.25em;text-transform:uppercase;opacity:.65;margin-bottom:16px}
+.time{font-variant-numeric:tabular-nums;text-align:center;font-size:clamp(68px,17vw,112px);font-weight:300;letter-spacing:-.075em;line-height:1.1;margin:0 0 12px}
+.caption{text-align:center;font-size:11px;letter-spacing:.2em;opacity:.58;margin-bottom:38px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:16px 18px;transition:transform .15s,background .2s}
+button:active{transform:scale(.97)}
+.primary{background:#f6f3e9;color:#26352d;font-weight:700}
+.secondary{background:#ffffff1b;color:#fff;border:1px solid #ffffff2c}
+button:disabled{opacity:.4;cursor:not-allowed}
+.themes{margin-top:42px;padding-top:25px;border-top:1px solid #ffffff2a}
+.theme-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.theme-heading span:first-child{font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.75}
+.theme-heading span:last-child{font-size:10px;opacity:.5}
+.swatches{display:flex;gap:11px;flex-wrap:wrap}
+.swatch{width:36px;height:36px;border-radius:50%;padding:3px;border:1px solid transparent;background:transparent;display:grid;place-items:center}
+.swatch[aria-pressed="true"]{border-color:#fff}
+.swatch i{display:block;width:100%;height:100%;border-radius:50%;border:1px solid #ffffff45}
+.swatch:focus-visible,button:focus-visible{outline:2px solid white;outline-offset:4px}
+.note{text-align:center;font-size:10px;opacity:.45;margin:24px 0 0;letter-spacing:.06em}
+@media(max-width:420px){.app{border-radius:24px}.top{margin-bottom:34px}.themes{margin-top:34px}}
+</style>
+</head>
+<body data-theme="forest">
+<main class="app" aria-label="ストップウォッチ">
+  <header class="top">
+    <div class="brand">STILL<span style="opacity:.5"> / TIME</span></div>
+    <div class="status" id="status"><i class="dot"></i><span id="statusText">READY</span></div>
+  </header>
+  <div class="label">STOPWATCH</div>
+  <div class="time" id="display" role="timer" aria-live="off">00:00:00</div>
+  <div class="caption">HOURS&nbsp;&nbsp; : &nbsp;&nbsp;MINUTES&nbsp;&nbsp; : &nbsp;&nbsp;SECONDS</div>
+  <section class="controls" aria-label="操作">
+    <button class="primary" id="start">スタート</button>
+    <button class="secondary" id="reset" disabled>リセット</button>
+  </section>
+  <section class="themes" aria-label="背景テーマ">
+    <div class="theme-heading"><span>BACKGROUND</span><span>好きな色を選択</span></div>
+    <div class="swatches">
+      <button class="swatch" data-choice="forest" aria-label="フォレスト" aria-pressed="true"><i style="background:linear-gradient(135deg,#456b58,#101d18)"></i></button>
+      <button class="swatch" data-choice="sunset" aria-label="サンセット" aria-pressed="false"><i style="background:linear-gradient(135deg,#e6a17a,#542f42)"></i></button>
+      <button class="swatch" data-choice="ocean" aria-label="オーシャン" aria-pressed="false"><i style="background:linear-gradient(135deg,#5a9da6,#102d43)"></i></button>
+      <button class="swatch" data-choice="lavender" aria-label="ラベンダー" aria-pressed="false"><i style="background:linear-gradient(135deg,#b9a6d4,#3d3558)"></i></button>
+      <button class="swatch" data-choice="sand" aria-label="サンド" aria-pressed="false"><i style="background:linear-gradient(135deg,#d8bd8e,#514637)"></i></button>
+      <button class="swatch" data-choice="midnight" aria-label="ミッドナイト" aria-pressed="false"><i style="background:linear-gradient(135deg,#45527e,#101321)"></i></button>
+    </div>
+  </section>
+  <p class="note">NO MILLISECONDS · TIME FLOWS QUIETLY</p>
+<button id="install" class="secondary" hidden style="width:100%;margin-top:14px">ホーム画面に追加</button>
+</main>
+<script>
+(() => {
+  const display = document.getElementById('display');
+  const start = document.getElementById('start');
+  const reset = document.getElementById('reset');
+  const status = document.getElementById('status');
+  const statusText = document.getElementById('statusText');
+  let running = false, startedAt = 0, elapsed = 0, frame = null;
+
+  function render() {
+    const total = elapsed + (running ? performance.now() - startedAt : 0);
+    const totalSeconds = Math.floor(total / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const mins = Math.floor((totalSeconds % 3600) / 60);
+    const secs = totalSeconds % 60;
+    display.textContent = String(hours).padStart(2,'0') + ':' +
+      String(mins).padStart(2,'0') + ':' + String(secs).padStart(2,'0');
+    if (running) frame = requestAnimationFrame(render);
+  }
+  function toggle() {
+    if (running) {
+      elapsed += performance.now() - startedAt;
+      running = false;
+      cancelAnimationFrame(frame);
+      start.textContent = '再開';
+      statusText.textContent = 'PAUSED';
+      status.classList.remove('running');
+    } else {
+      startedAt = performance.now();
+      running = true;
+      start.textContent = '一時停止';
+      reset.disabled = false;
+      statusText.textContent = 'RUNNING';
+      status.classList.add('running');
+      render();
+    }
+  }
+  function clear() {
+    running = false;
+    cancelAnimationFrame(frame);
+    elapsed = 0;
+    display.textContent = '00:00:00';
+    start.textContent = 'スタート';
+    reset.disabled = true;
+    statusText.textContent = 'READY';
+    status.classList.remove('running');
+  }
+  start.addEventListener('click', toggle);
+  let installPrompt = null;
+  const installButton = document.getElementById('install');
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    installPrompt = event;
+    installButton.hidden = false;
+  });
+  installButton.addEventListener('click', async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    installButton.hidden = true;
+  });
+  window.addEventListener('appinstalled', () => {
+    installButton.hidden = true;
+    installPrompt = null;
+  });
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  }
+  reset.addEventListener('click', clear);
+  document.querySelectorAll('.swatch').forEach(button => {
+    button.addEventListener('click', () => {
+      document.body.dataset.theme = button.dataset.choice;
+      document.querySelectorAll('.swatch').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    });
+  });
+})();
+</script>
+</body>
+</html>
